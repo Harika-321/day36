@@ -1,0 +1,117 @@
+import React, { useState, useEffect } from "react";
+import { BrowserRouter as Router, Routes, Route, Link, useParams, useNavigate } from "react-router-dom";
+
+// --- StudentCard (Props & State) ---
+function StudentCard({ student }) {
+  return (
+    <div className="p-4 border rounded-2xl shadow mb-3">
+      <h2 className="text-xl font-bold">{student.name}</h2>
+      <p className="text-gray-600">Roll No: {student.rollNo}</p>
+    </div>
+  );
+}
+
+// --- Student List ---
+function StudentList({ students }) {
+  if (students.length === 0) {
+    return <p className="text-red-500 font-semibold">No students found ❌</p>;
+  }
+  return (
+    <div>
+      {students.map((s) => (
+        <Link key={s.id} to={`/students/${s.id}`}>
+          <StudentCard student={s} />
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+// --- Student Details Page ---
+function StudentDetails({ students }) {
+  const { id } = useParams();
+  const student = students.find((s) => s.id === parseInt(id));
+  if (!student) return <p className="text-red-500">Student not found 🚫</p>;
+
+  return (
+    <div className="p-4 border rounded-2xl shadow">
+      <h1 className="text-2xl font-bold">{student.name}</h1>
+      <p className="text-gray-600">Roll No: {student.rollNo}</p>
+    </div>
+  );
+}
+
+// --- Add/Edit Student Form ---
+function StudentForm({ addStudent }) {
+  const [name, setName] = useState("");
+  const [rollNo, setRollNo] = useState("");
+  const navigate = useNavigate();
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!name || !rollNo) return;
+    addStudent({ name, rollNo });
+    navigate("/students");
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="p-4 border rounded-2xl shadow max-w-sm mx-auto">
+      <h2 className="text-xl font-bold mb-3">Add Student</h2>
+      <input
+        type="text"
+        placeholder="Name"
+        className="border p-2 w-full mb-2 rounded"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+      />
+      <input
+        type="text"
+        placeholder="Roll No"
+        className="border p-2 w-full mb-2 rounded"
+        value={rollNo}
+        onChange={(e) => setRollNo(e.target.value)}
+      />
+      <button className="bg-blue-500 text-white px-4 py-2 rounded w-full">Save</button>
+    </form>
+  );
+}
+
+// --- Main App ---
+export default function App() {
+  const [students, setStudents] = useState([]);
+
+  // useEffect → fetch students from API (mocked)
+  useEffect(() => {
+    // Simulate API fetch
+    setTimeout(() => {
+      setStudents([
+        { id: 1, name: "Harika", rollNo: "101" },
+        { id: 2, name: "Charitha", rollNo: "102" },
+      ]);
+    }, 500);
+  }, []);
+
+  // Lifting state up → parent manages student list
+  const addStudent = (student) => {
+    const newStudent = { id: Date.now(), ...student };
+    setStudents([...students, newStudent]);
+  };
+
+  return (
+    <Router>
+      <div className="p-6 max-w-lg mx-auto">
+        <nav className="flex gap-4 mb-6">
+          <Link to="/students" className="text-blue-600 font-semibold">Students</Link>
+          <Link to="/add-student" className="text-green-600 font-semibold">Add Student</Link>
+        </nav>
+
+        <Routes>
+          <Route path="/students" element={<StudentList students={students} />} />
+          <Route path="/students/:id" element={<StudentDetails students={students} />} />
+          <Route path="/add-student" element={<StudentForm addStudent={addStudent} />} />
+          <Route path="*" element={<p>Welcome! Go to Students 👩‍🎓</p>} />
+        </Routes>
+      </div>
+    </Router>
+  );
+}
